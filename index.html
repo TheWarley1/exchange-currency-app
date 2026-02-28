@@ -76,7 +76,6 @@
             </svg>
           </div>
           <span>Price Alerts</span>
-          <span class="nav-item__badge">Soon</span>
         </a>
       </nav>
 
@@ -379,6 +378,57 @@
         </button>
       </div>
       <div class="watchlist-list" id="history-container">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Price Alerts View -->
+    <div id="view-alerts" class="view-section">
+      <div class="watchlist-header">
+        <h2 class="watchlist-title">Price Alerts</h2>
+      </div>
+      <div class="alert-form">
+        <div class="alert-form__row">
+          <div class="alert-form__group">
+            <label class="alert-form__label">From</label>
+            <button id="alert-from-btn" class="currency-btn currency-btn--small">
+              <span class="flag-icon">🇺🇸</span> USD <span class="chevron">▾</span>
+            </button>
+          </div>
+          <div class="alert-form__swap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="14" x2="21" y2="3"></line>
+              <polyline points="8 21 3 21 3 16"></polyline>
+              <line x1="20" y1="10" x2="3" y2="21"></line>
+            </svg>
+          </div>
+          <div class="alert-form__group">
+            <label class="alert-form__label">To</label>
+            <button id="alert-to-btn" class="currency-btn currency-btn--small">
+              <span class="crypto-icon-btn">₿</span> BTC <span class="chevron">▾</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="alert-form__row" style="margin-top: 1rem;">
+          <div class="alert-form__group" style="flex: 1;">
+            <label class="alert-form__label">Condition</label>
+            <select id="alert-condition" class="setting-select" style="width: 100%;">
+              <option value="above">Goes Above</option>
+              <option value="below">Drops Below</option>
+            </select>
+          </div>
+          <div class="alert-form__group" style="flex: 2;">
+            <label class="alert-form__label">Target Price</label>
+            <input type="number" id="alert-target-price" class="amount-input amount-input--small" placeholder="0.00"
+              style="padding-right: 12px;">
+          </div>
+        </div>
+
+        <button id="alert-submit-btn" class="convert-btn" style="margin-top: 1.5rem;">Create Alert</button>
+      </div>
+      <div class="watchlist-list" id="alerts-container">
         <!-- Populated by JS -->
       </div>
     </div>

@@ -1512,6 +1512,187 @@ body::before {
   font-size: 1.1rem;
 }
 
+/* === Price Alerts Form & Cards === */
+.alert-form {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.alert-form::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at top right, rgba(0, 255, 170, 0.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.alert-form__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.alert-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-basis: 0;
+  flex-grow: 1;
+}
+
+.alert-form__label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.alert-form__swap {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: var(--transition-fast);
+  margin-top: 22px;
+}
+
+.alert-form__swap:hover {
+  background: var(--surface-hover);
+  color: var(--accent);
+}
+
+.amount-input--small {
+  height: 44px;
+  font-size: 1.25rem;
+  border-radius: var(--radius-md);
+  margin: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 0 16px;
+}
+
+.amount-input--small:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 255, 170, 0.1);
+}
+
+/* Alert Card */
+.alert-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.alert-card:hover {
+  border-color: rgba(0, 255, 170, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.alert-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--border);
+  transition: var(--transition);
+}
+
+.alert-card--triggered::before {
+  background: var(--accent);
+}
+
+.alert-card__left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 12px;
+}
+
+.alert-card__pair {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alert-card__condition {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alert-card__condition span {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.alert-card__badge {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.alert-card__badge--active {
+  background: rgba(255, 202, 40, 0.1);
+  color: #ffca28;
+}
+
+.alert-card__badge--triggered {
+  background: rgba(0, 255, 170, 0.1);
+  color: var(--accent);
+}
+
+.alert-card__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.alert-card__target {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.alert-card__current {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
 /* === Light Theme === */
 [data-theme="light"] {
   --bg-primary: #f0f4f8;

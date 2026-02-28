@@ -14,8 +14,10 @@ class App {
         this.isLoading = false;
         this.conversionTimeout = null;
         this.autoRefreshTimer = null;
+        this.autoRefreshTimer = null;
         this.watchlist = JSON.parse(localStorage.getItem('exchange_watchlist') || '[]');
         this.conversionHistory = JSON.parse(localStorage.getItem('exchange_history') || '[]');
+        this.priceAlerts = JSON.parse(localStorage.getItem('exchange_alerts') || '[]');
 
         this.init();
     }
@@ -26,8 +28,10 @@ class App {
         this.setupSwap();
         this.setupRefresh();
         this.setupCurrencySelectors();
+        this.setupCurrencySelectors();
         this.setupWatchlist();
         this.setupHistory();
+        this.setupAlerts();
         this.setupMenu();
         this.setupSettings();
         this.setupAbout();
@@ -71,9 +75,20 @@ class App {
         this.watchlistStarBtn = document.getElementById('watchlist-star-btn');
 
         // History
+        // History
         this.viewHistory = document.getElementById('view-history');
         this.historyContainer = document.getElementById('history-container');
         this.clearHistoryBtn = document.getElementById('clear-history-btn');
+
+        // Price Alerts
+        this.viewAlerts = document.getElementById('view-alerts');
+        this.alertsContainer = document.getElementById('alerts-container');
+        this.alertFromBtn = document.getElementById('alert-from-btn');
+        this.alertToBtn = document.getElementById('alert-to-btn');
+        this.alertConditionSelect = document.getElementById('alert-condition');
+        this.alertPriceInput = document.getElementById('alert-target-price');
+        this.alertSubmitBtn = document.getElementById('alert-submit-btn');
+
         this.selectorModal = document.getElementById('currency-selector-modal');
         this.selectorList = document.getElementById('selector-list');
         this.selectorClose = document.getElementById('selector-close');
@@ -154,13 +169,27 @@ class App {
 
         this.fromCurrencyBtn.addEventListener('click', () => {
             selectorTarget = 'from';
-            this.openSelector('from');
+            this.openSelector('from', 'converter');
         });
 
         this.toCurrencyBtn.addEventListener('click', () => {
             selectorTarget = 'to';
-            this.openSelector('to');
+            this.openSelector('to', 'converter');
         });
+
+        // Add selector listeners for Alert form
+        if (this.alertFromBtn) {
+            this.alertFromBtn.addEventListener('click', () => {
+                selectorTarget = 'alert_from';
+                this.openSelector('from', 'alerts');
+            });
+        }
+        if (this.alertToBtn) {
+            this.alertToBtn.addEventListener('click', () => {
+                selectorTarget = 'alert_to';
+                this.openSelector('to', 'alerts');
+            });
+        }
 
         this.selectorClose.addEventListener('click', () => {
             this.closeSelector();
@@ -176,9 +205,18 @@ class App {
             const code = item.dataset.code;
             if (selectorTarget === 'from') {
                 this.fromCurrency = code;
-            } else {
+            } else if (selectorTarget === 'to') {
                 this.toCurrency = code;
+            } else if (selectorTarget === 'alert_from') {
+                this.alertFromCurrency = code;
+                this.updateAlertCurrencyUI('from');
+                return; // Early return to avoid triggering full conversion
+            } else if (selectorTarget === 'alert_to') {
+                this.alertToCurrency = code;
+                this.updateAlertCurrencyUI('to');
+                return;
             }
+
             this.closeSelector();
             this.updateCurrencyUI();
             this.updateWatchlistStar();
@@ -437,7 +475,7 @@ class App {
             item.addEventListener('click', (e) => {
                 e.preventDefault();
                 const page = item.dataset.page;
-                if (page === 'converter' || page === 'watchlist' || page === 'history') {
+                if (page === 'converter' || page === 'watchlist' || page === 'history' || page === 'alerts') {
                     navItems.forEach(n => n.classList.remove('nav-item--active'));
                     item.classList.add('nav-item--active');
                     this.menuOverlay.classList.remove('sidebar-overlay--open');
@@ -445,6 +483,7 @@ class App {
                     this.viewConverter.classList.remove('view-section--active');
                     this.viewWatchlist.classList.remove('view-section--active');
                     this.viewHistory.classList.remove('view-section--active');
+                    if (this.viewAlerts) this.viewAlerts.classList.remove('view-section--active');
 
                     if (page === 'converter') {
                         this.viewConverter.classList.add('view-section--active');
@@ -455,6 +494,9 @@ class App {
                     } else if (page === 'history') {
                         this.viewHistory.classList.add('view-section--active');
                         this.renderHistory();
+                    } else if (page === 'alerts') {
+                        if (this.viewAlerts) this.viewAlerts.classList.add('view-section--active');
+                        this.renderAlerts();
                     }
                 }
                 // Other pages show "coming soon" (they have badges)
@@ -671,6 +713,9 @@ class App {
             }
 
             this.updateTime.textContent = `Updated ${getLastUpdateTime()}`;
+
+            // Check if any price alerts are met based on latest rates
+            this.checkAlerts();
         } catch (err) {
             console.error('Conversion error:', err);
             this.toAmount.textContent = 'Error';
@@ -762,6 +807,192 @@ class App {
         });
 
         this.historyContainer.innerHTML = historyHtml.join('');
+        this.historyContainer.innerHTML = historyHtml.join('');
+    }
+
+    // ===== Price Alerts =====
+    setupAlerts() {
+        if (!this.alertSubmitBtn) return;
+
+        // Initialize default form currencies if null
+        this.alertFromCurrency = this.alertFromCurrency || 'USD';
+        this.alertToCurrency = this.alertToCurrency || 'BTC';
+        this.updateAlertCurrencyUI('both');
+
+        this.alertSubmitBtn.addEventListener('click', () => {
+            const targetPriceStr = this.alertPriceInput.value;
+            if (!targetPriceStr || isNaN(targetPriceStr)) {
+                alert('Please enter a valid target price');
+                return;
+            }
+
+            const targetPrice = parseFloat(targetPriceStr);
+            const condition = this.alertConditionSelect.value;
+
+            const newAlert = {
+                id: Date.now().toString(),
+                from: this.alertFromCurrency,
+                to: this.alertToCurrency,
+                targetPrice: targetPrice,
+                condition: condition, // 'above' or 'below'
+                triggered: false,
+                createdAt: Date.now()
+            };
+
+            this.priceAlerts.unshift(newAlert);
+            localStorage.setItem('exchange_alerts', JSON.stringify(this.priceAlerts));
+
+            // reset input
+            this.alertPriceInput.value = '';
+
+            this.renderAlerts();
+
+            // Check immediately just in case
+            this.checkAlerts();
+        });
+
+        // Setup swap for alert form
+        const swapBtn = document.querySelector('.alert-form__swap');
+        if (swapBtn) {
+            swapBtn.addEventListener('click', () => {
+                const temp = this.alertFromCurrency;
+                this.alertFromCurrency = this.alertToCurrency;
+                this.alertToCurrency = temp;
+                this.updateAlertCurrencyUI('both');
+            });
+        }
+    }
+
+    updateAlertCurrencyUI(target) {
+        if (!this.alertFromBtn || !this.alertToBtn) return;
+
+        if (target === 'from' || target === 'both') {
+            const fromFiat = fiatCurrencies.find(c => c.code === this.alertFromCurrency);
+            const fromCrypto = cryptoCurrencies.find(c => c.code === this.alertFromCurrency);
+            if (fromFiat) {
+                this.alertFromBtn.innerHTML = `<span class="flag-icon">${fromFiat.flag}</span> ${fromFiat.code} <span class="chevron">▾</span>`;
+            } else if (fromCrypto) {
+                this.alertFromBtn.innerHTML = `<span class="crypto-icon-btn">${cryptoIcons[fromCrypto.code]}</span> ${fromCrypto.code} <span class="chevron">▾</span>`;
+            }
+        }
+
+        if (target === 'to' || target === 'both') {
+            const toFiat = fiatCurrencies.find(c => c.code === this.alertToCurrency);
+            const toCrypto = cryptoCurrencies.find(c => c.code === this.alertToCurrency);
+            if (toFiat) {
+                this.alertToBtn.innerHTML = `<span class="flag-icon">${toFiat.flag}</span> ${toFiat.code} <span class="chevron">▾</span>`;
+            } else if (toCrypto) {
+                this.alertToBtn.innerHTML = `<span class="crypto-icon-btn">${cryptoIcons[toCrypto.code]}</span> ${toCrypto.code} <span class="chevron">▾</span>`;
+            }
+        }
+    }
+
+    renderAlerts() {
+        if (!this.alertsContainer) return;
+
+        if (!this.priceAlerts || this.priceAlerts.length === 0) {
+            this.alertsContainer.innerHTML = `<div class="watchlist-empty">No price alerts set. Add one above!</div>`;
+            return;
+        }
+
+        const alertsHtmlPromises = this.priceAlerts.map(async (alert, index) => {
+            let currentRateText = 'Loading...';
+            try {
+                // Fetch current rate to display
+                const { rate } = await convertAmount(1, alert.from, alert.to, this.mode);
+                const isCryptoTo = cryptoCurrencies.some(c => c.code === alert.to);
+                currentRateText = `Current: 1 ${alert.from} = ${formatNumber(rate.toString())} ${alert.to}`;
+            } catch (e) {
+                currentRateText = 'Current: Rate unavailable';
+            }
+
+            const conditionText = alert.condition === 'above' ? 'Goes Above' : 'Drops Below';
+
+            return `
+            <div class="alert-card ${alert.triggered ? 'alert-card--triggered' : ''}">
+                <div class="alert-card__left">
+                    <div class="alert-card__pair">
+                        ${alert.from} / ${alert.to}
+                    </div>
+                    <div class="alert-card__condition">
+                        ${conditionText} <span>${formatNumber(alert.targetPrice.toString())} ${alert.to}</span>
+                    </div>
+                    ${alert.triggered ? `<div class="alert-card__badge alert-card__badge--triggered">Triggered</div>` : `<div class="alert-card__badge alert-card__badge--active">Active</div>`}
+                </div>
+                <div class="alert-card__right">
+                    <button class="watchlist-card__remove" data-id="${alert.id}" aria-label="Delete">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+                        </svg>
+                    </button>
+                    <div class="alert-card__current">${currentRateText}</div>
+                </div>
+            </div>`;
+        });
+
+        Promise.all(alertsHtmlPromises).then(htmlArray => {
+            this.alertsContainer.innerHTML = htmlArray.join('');
+
+            // Attach delete listeners
+            const deleteBtns = this.alertsContainer.querySelectorAll('.watchlist-card__remove');
+            deleteBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.dataset.id;
+                    this.priceAlerts = this.priceAlerts.filter(a => a.id !== id);
+                    localStorage.setItem('exchange_alerts', JSON.stringify(this.priceAlerts));
+                    this.renderAlerts();
+                });
+            });
+        });
+    }
+
+    async checkAlerts() {
+        if (!this.priceAlerts || this.priceAlerts.length === 0) return;
+
+        let shouldRender = false;
+
+        for (let alert of this.priceAlerts) {
+            if (alert.triggered) continue; // Skip already triggered alerts
+
+            try {
+                const { rate } = await convertAmount(1, alert.from, alert.to, this.mode);
+
+                let isTriggered = false;
+                if (alert.condition === 'above' && rate >= alert.targetPrice) {
+                    isTriggered = true;
+                } else if (alert.condition === 'below' && rate <= alert.targetPrice) {
+                    isTriggered = true;
+                }
+
+                if (isTriggered) {
+                    alert.triggered = true;
+                    shouldRender = true;
+                    // Trigger browser notification
+                    if ("Notification" in window) {
+                        if (Notification.permission === "granted") {
+                            new Notification(`Price Alert: ${alert.from}/${alert.to}`, {
+                                body: `The rate has gone ${alert.condition} your target of ${alert.targetPrice}!\nCurrent Rate: ${rate}`,
+                                icon: '/favicon.ico'
+                            });
+                        } else if (Notification.permission !== "denied") {
+                            Notification.requestPermission().then(permission => {
+                                if (permission === "granted") {
+                                    new Notification(`Price Alert Triggered`, { body: `${alert.from}/${alert.to} met your target.` });
+                                }
+                            });
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Error checking alert:", err);
+            }
+        }
+
+        if (shouldRender) {
+            localStorage.setItem('exchange_alerts', JSON.stringify(this.priceAlerts));
+            this.renderAlerts();
+        }
     }
 
     async loadQuickRates() {
